@@ -36,3 +36,31 @@ def list_tasks():
             {"id": task_id, "title": title, "done": bool(done)}
             for task_id, title, done in rows
         ]
+
+
+def update_task(task_id, done):
+    with closing(sqlite3.connect(DB_FILE)) as db:
+        row = db.execute(
+            "UPDATE tasks SET done = ? WHERE id = ? RETURNING id, title, done",
+            (done, task_id),
+        ).fetchone()
+        db.commit()
+
+        if row is None:
+            return None
+
+        return {
+            "id": row[0],
+            "title": row[1],
+            "done": bool(row[2])
+        }
+
+
+def delete_task(task_id):
+    with closing(sqlite3.connect(DB_FILE)) as db:
+        result = db.execute(
+            "DELETE FROM tasks WHERE id = ?",
+            (task_id,)
+        )
+        db.commit()
+        return result.rowcount == 1

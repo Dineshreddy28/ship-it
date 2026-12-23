@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app import database
@@ -33,3 +32,29 @@ def create_task(task: NewTask):
 @app.get("/tasks")
 def get_tasks():
     return database.list_tasks()
+
+
+class TaskUpdate(BaseModel):
+    done: bool = Field(strict=True)
+
+
+@app.patch("/tasks/{task_id}")
+def update_task(task_id: int, changes: TaskUpdate):
+    task = database.update_task(task_id, changes.done)
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    return task
+
+
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int):
+    if not database.delete_task(task_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
